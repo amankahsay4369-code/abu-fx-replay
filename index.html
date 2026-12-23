@@ -356,7 +356,9 @@ const hm=v=>{const m=/^(\d{1,2}):(\d{2})/.exec(v||'');return m?+m[1]*3600+ +m[2]
  window.togKZ=b=>{const r=b.getBoundingClientRect();kp.style.left=r.right+6+'px';kp.style.top=Math.max(6,Math.min(innerHeight-300,r.top-20))+'px';kp.style.display=kp.style.display==='block'?'none':'block'};
  document.addEventListener('pointerdown',e=>{if(!kp.contains(e.target)&&!$('t_ks').contains(e.target))kp.style.display='none'})}
 const bsT=(q,t)=>{let a=0,b=q.length;while(a<b){const m=(a+b)>>1;if(q[m].t<t)a=m+1;else b=m}return a};
-function drawKZ(c,q,i0,i1,X,Y,bw,tf){if(!KZ.show||tf>=86400||!q.length||i0>i1||!q[i0]||!q[i1])return;const t0=q[i0].t,t1=q[i1].t,d0=Math.floor(t0/86400)*86400-86400,d1=Math.floor(t1/86400)*86400;if((d1-d0)/86400>400)return;
+// start of the n-th latest trading day (Sunday's short session is not counted)
+function kzFrom(q,n){let d=Math.floor(q[q.length-1].t/86400),i=q.length;for(;;){if((d+4)%7!==0&&!--n)return d*86400;i=bsT(q,d*86400);if(!i)return 0;d=Math.floor(q[i-1].t/86400)}}
+function drawKZ(c,q,i0,i1,X,Y,bw,tf){if(!KZ.show||tf>=86400||!q.length||i0>i1||!q[i0]||!q[i1])return;const t0=q[i0].t,t1=q[i1].t,d0=Math.max(kzFrom(q,3),Math.floor(t0/86400)*86400-86400),d1=Math.floor(t1/86400)*86400;if((d1-d0)/86400>400)return;
  const lastEnd=q[q.length-1].t+tf;
  KZ.s.forEach(z=>{if(!z.on)return;const f=hm(z.f),to=hm(z.t);
   for(let d=d0;d<=d1;d+=86400){const st=d+f;let e=d+to;if(e<=st)e+=86400;if(e<t0||st>t1+tf)continue;
@@ -406,11 +408,15 @@ function openLevels(q,tf,sym){
  let left=L.length;
  for(let i=q.length-1;i>0&&left;i--){const p=mod(q[i-1].t),c=mod(q[i].t);
   for(const l of L){if(l.i!==undefined)continue;
-   if((p<l.m&&c>=l.m)||(p>c&&(c>=l.m||p<l.m))){l.i=i;l.p=q[i].o;left--}}}
- return L.filter(l=>l.i!==undefined)}
+   if(((p<l.m&&c>=l.m)||(p>c&&(c>=l.m||p<l.m)))&&(l===L[0]||(c>=l.m&&c<L[0].m))){l.i=i;l.p=q[i].o;left--}}}
+ /* current trading day only */return L.filter(l=>l.i!==undefined&&(l===L[0]||L[0].i===undefined||l.i>=L[0].i))}
 let LB=[];function place(c,t,x,y){const w=c.measureText(t).width+2;let v=y;for(let k=1;k<30&&LB.some(b=>b.c===c&&x<b.x+b.w&&x+w>b.x&&Math.abs(v-b.y)<11);k++)v=y+(k%2?-1:1)*Math.ceil(k/2)*11;LB.push({c,x,y:v,w});c.fillText(t,x,v)}
+const fnC=new Map(),upTo=(a,t)=>{let l=0,h=a.length;while(l<h){const m=(l+h)>>1;if(a[m].t<=t)l=m+1;else h=m}return l};
+function fineBars(q,sym){const own=SL.find(x=>x.base.length&&x.sym===sym),src=own?own.base:base;if(!src.length||!q.length)return q;
+ const n=own?upTo(src,(base[rb-1]||q[q.length-1]).t):rb;if(!n)return q;const h=fnC.get(sym);if(h&&h.src===src&&h.n===n)return h.v;const v=src.slice(0,n);fnC.set(sym,{src,n,v});return v}
+const onChart=(q,F,l)=>({...l,i:Math.max(0,upTo(q,F[l.i].t)-1)});
 function drawOL(c,q,sym,X,Y,bw,pw){LB=LB.filter(b=>b.c!==c);
- openLevels(q,tfSec,sym).filter(l=>!LH[l.n.endsWith('DO')?'DO':l.n]).forEach(l=>{const y=Y(l.p),x1=X(l.i),x2=Math.max(x1,Math.min(pw-48,X(q.length-1)+bw));
+ (F=>openLevels(F,tfSec,sym).map(l=>onChart(q,F,l)))(fineBars(q,sym)).filter(l=>!LH[l.n.endsWith('DO')?'DO':l.n]).forEach(l=>{const y=Y(l.p),x1=X(l.i),x2=Math.max(x1,Math.min(pw-58,X(q.length-1)+bw));
   c.strokeStyle=l.c;c.lineWidth=1;c.setLineDash([2,3]);c.beginPath();c.moveTo(x1,y);c.lineTo(x2,y);c.stroke();c.setLineDash([]);
   c.font='10px system-ui';c.fillStyle=l.c;c.textAlign='left';c.textBaseline='middle';place(c,l.n,x2+4,y)})}
 // ---- PDH/PDL, PPDH/PPDL, CDH/CDL (stage 2)
@@ -440,7 +446,7 @@ function htfLevels(q,tf,sym){
    if(!mh)out.push({n:H,i:h,p:q[h].h,c});if(!ml)out.push({n:L,i:l,p:q[l].l,c})})};
  if(tf<2592000)run(t=>{const d=new Date(t*1000);return d.getUTCFullYear()*12+d.getUTCMonth()},[['PMH','PML','#2962ff']]);
  if(tf<604800)run(t=>{const d=Math.floor(t/86400);return d-(d+4)%7},[['PWH','PWL','#f44336'],['PPWH','PPWL','#ff5252']]);
- if(tf<14400)run(t=>Math.floor((t-h4Off(sym))/14400),[['P4H','P4L','#808080']]);
+ if(tf<86400)run(t=>Math.floor((t-h4Off(sym))/14400),[['P4H','P4L','#808080']]);
  return out}
 const ORD=['PMH','PWH','PPWH','PDH','PPDH','CDH','P4H','PML','PWL','PPWL','PDL','PPDL','CDL','P4L'];
 function mergeLv(a){a.sort((x,y)=>ORD.indexOf(x.n)-ORD.indexOf(y.n));const o=[];
@@ -448,11 +454,11 @@ function mergeLv(a){a.sort((x,y)=>ORD.indexOf(x.n)-ORD.indexOf(y.n));const o=[];
   if(m){m.n+=' / '+l.n;m.i=Math.min(m.i,l.i)}else o.push({...l})}
  return o}
 const lvC=new Map();
-function allLevels(q,sym){const k=q[q.length-1];if(!k)return[];
- const key=[q.length,q[0].t,k.t,k.h,k.l,tfSec,OL.off,OL.utc,JSON.stringify(LH)].join(),h=lvC.get(sym);if(h&&h.key===key)return h.v;
- const v=mergeLv([...htfLevels(q,tfSec,sym),...dayLevels(q,tfSec,sym)].filter(l=>!LH[l.n]));lvC.set(sym,{key,v});return v}
+function allLevels(d,sym){const q=fineBars(d,sym),k=q[q.length-1];if(!k)return[];
+ const key=[d.length,d[0].t,q.length,q[0].t,k.t,k.h,k.l,tfSec,OL.off,OL.utc,JSON.stringify(LH)].join(),h=lvC.get(sym);if(h&&h.key===key)return h.v;
+ const v=mergeLv([...htfLevels(q,tfSec,sym),...dayLevels(q,tfSec,sym)].filter(l=>!LH[l.n]).map(l=>onChart(d,q,l)));lvC.set(sym,{key,v});return v}
 function drawDL(c,q,sym,X,Y,bw,pw){
- allLevels(q,sym).forEach(l=>{const y=Y(l.p),x1=X(l.i),x2=Math.max(x1,Math.min(pw-6-6*l.n.length,X(q.length-1)+bw));
+ allLevels(q,sym).forEach(l=>{c.font='10px system-ui';const y=Y(l.p),x1=X(l.i),x2=Math.max(x1,Math.min(pw-8-c.measureText(l.n).width,X(q.length-1)+bw));
   c.strokeStyle=l.c;c.lineWidth=1;c.setLineDash([]);c.beginPath();c.moveTo(x1,y);c.lineTo(x2,y);c.stroke();
   c.font='10px system-ui';c.fillStyle=l.c;c.textAlign='left';c.textBaseline='middle';place(c,l.n,x2+4,y)})}
 // ---- one settings panel for DO + PD lines
