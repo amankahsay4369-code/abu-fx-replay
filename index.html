@@ -131,7 +131,7 @@ let mainTf=null;
 function setCtx(i){if(i&&SL[i-1].G){if(mainTf===null)mainTf=tfSec;tfSec=SL[i-1].mtf||mainTf}else if(mainTf!==null){tfSec=mainTf;mainTf=null}if(i&&SL[i-1].G){const s=SL[i-1];AC={q:s.cur};ACI=i;cv=s.cv;ctx=s.ctx;G=s.G;M.t=s.tp}else{AC=null;ACI=0;cv=mainCv;ctx=mainCtx;G=GM;M.t=6}}
 function withChart(i,fn){const p=ACI;if(i&&!SL[i-1].G)return;setCtx(i);try{return fn()}finally{setCtx(p)}}
 try{const s=JSON.parse(localStorage.getItem('fxr')||'null');if(s){jr=s.jr||[];bal=s.bal||10000;nid=s.nid||1}}catch(e){}
-const save=()=>{try{localStorage.setItem('fxr',JSON.stringify({jr,bal,nid}))}catch(e){}};
+const save=()=>{};/* session is kept only by the Save button */
 try{defC=JSON.parse(localStorage.getItem('fxd')||'{}')||{}}catch(e){}
 const saveD=()=>{try{localStorage.setItem('fxd',JSON.stringify(defC))}catch(e){}};
 const p2=x=>String(x).padStart(2,'0');
@@ -278,13 +278,12 @@ function chk(k,ch=0){for(const o of [...ord]){if((o.ch||0)!==ch)continue;const b
   if(hit){const fp=lim?(buy?Math.min(o.e,k.o):Math.max(o.e,k.o)):(buy?Math.max(o.e,k.o):Math.min(o.e,k.o));ord=ord.filter(q=>q!==o);pos.push({id:o.id,ch:o.ch||0,sym:o.sym,side:o.side,d:o.d,e:fp,lot:o.lot,con:o.con,sl:o.sl,tp:o.tp,setup:o.setup,note:o.note,t:k.t,orb:o.orb===undefined?rb-1:o.orb,frb:rb,fk,o})}}
  for(const p of [...pos]){if((p.ch||0)!==ch)continue;const x=exitHit(k,p);if(x)close(p,x.price,x.why)}}
 // ---- save / restore / rollback / stats
-let fk='',lastS='';
+let fk='',lastS='',onLoaded=null;
 function stamp(){for(const x of [...ord,...pos]){if(x.orb===undefined){x.orb=rb;x.fk=fk}if(x.frb===undefined&&pos.includes(x))x.frb=rb}}
 function rollback(r){stamp();const back=x=>{if(x.o&&x.frb>r)ord.push(x.o);else pos.push(x)};
  for(let i=jr.length-1;i>=0;i--){const j=jr[i];if(j.fk!==fk||!(j.orb>r||j.xrb>r))continue;bal-=j.pnl;jr.splice(i,1);if(!(j.orb>r)&&j.p)back(j.p)}
  const P=pos;pos=[];P.forEach(x=>{if(!(x.orb>r))back(x)});ord=ord.filter(o=>!(o.orb>r));save()}
-function saveS(){if(!fk||!base.length||rb<1)return;stamp();const v=JSON.stringify({pos,ord,dr,t:base[rb-1].t});if(v===lastS)return;
- try{localStorage.setItem(fk,v);lastS=v}catch(e){$('info').textContent='⚠️ ማስቀመጥ አልተቻለም (storage ሞልቷል ወይም ተዘግቷል)'}}
+function saveS(){if(fk&&base.length&&rb>=1)stamp()}
 function loadS(){fk=['fxs',SYM,base.length,base[0].t,base[base.length-1].t].join(':');lastS='';let d=null;try{d=JSON.parse(localStorage.getItem(fk)||'null')}catch(e){}
  dr=(d&&d.dr)||[];sel=null;resetHist();if(!d)return;pos=d.pos||[];ord=d.ord||[];nid=Math.max(nid,...pos.concat(ord).map(x=>x.id+1));
  rb=Math.min(base.length,Math.max(1,lb(d.t)+1));cur=resample(base.slice(0,rb),tfSec);end=cur.length;clamp();draw();panel();$('info').textContent+=' · የቀድሞ ሥራህ ተመልሷል'}
@@ -340,7 +339,7 @@ function zoom(f){const o=n;n=Math.round(n*f);if(n===o)n+=f>1?1:-1;clamp();draw()
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const nb=parseCSV(r.result);saveS();fk='';base=nb;
  const d=[];for(let i=1;i<Math.min(base.length,500);i++){const x=base[i].t-base[i-1].t;if(x>0)d.push(x)}d.sort((a,b)=>a-b);bStep=d.length?d[d.length>>1]:60;
  const m=TFS.find(x=>x[1]===bStep)||TFS.find(x=>x[1]>=bStep)||TFS[0];tfName=m[0];tfSec=m[1];rb=base.length;cur=resample(base,tfSec);n=Math.min(120,cur.length);end=cur.length;
- pos=[];ord=[];setSym(detect(f.name,base));$('msg').style.display='none';refTF();clamp();draw();panel();upRR();$('info').textContent=f.name+' ✔ '+base.length+' bars';loadS()}catch(x){$('msg').style.display='flex';$('msg').textContent='⚠️ '+x.message}};r.readAsText(f)};
+ pos=[];ord=[];setSym(detect(f.name,base));$('msg').style.display='none';refTF();clamp();draw();panel();upRR();$('info').textContent=f.name+' ✔ '+base.length+' bars';loadS();if(onLoaded){const h=onLoaded;onLoaded=null;h()}}catch(x){$('msg').style.display='flex';$('msg').textContent='⚠️ '+x.message}};r.readAsText(f)};
 $('t_un');addEventListener('resize',draw);
 // ---- killzone sessions
 const KZD=()=>({show:true,s:[{on:1,n:'Asia',f:'20:00',t:'00:01',c:'#787b86'},{on:1,n:'London',f:'02:00',t:'05:01',c:'#2962ff'},{on:1,n:'NY AM',f:'08:30',t:'12:00',c:'#787b86'},{on:1,n:'NY PM',f:'13:00',t:'16:01',c:'#2962ff'}]});
@@ -665,9 +664,25 @@ const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('fxr-files',1);r.onup
 const warnF=()=>{$('info').textContent='⚠️ CSV ማስቀመጥ አልተቻለም'};
 async function putF(k,f){try{const t=(await idb()).transaction('f','readwrite');t.onabort=warnF;t.objectStore('f').put(f,k)}catch(e){warnF()}}
 async function getF(k){try{const db=await idb();return await new Promise(ok=>{const r=db.transaction('f').objectStore('f').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)})}catch(e){return null}}
+const FL={};
 function keepFiles(){const L=[['m',$('file')],...[...document.querySelectorAll('input[data-s]')].map(i=>[i.dataset.s,i])];
- L.forEach(([k,i])=>i.addEventListener('change',()=>{if(i.files[0])putF(k,i.files[0])}));
- L.forEach(async([k,i])=>{const f=await getF(k);if(f&&!i.files.length)i.onchange({target:{files:[f]}})})}
+ L.forEach(([k,i])=>i.addEventListener('change',()=>{if(i.files[0])FL[k]=i.files[0]}));
+ document.querySelectorAll('.mx').forEach(b=>b.addEventListener('click',()=>delete FL[b.dataset.s]));
+ (async()=>{const S=await getF('snap'),files={};
+  for(const [k] of L){const f=S?S.files[k]:await getF(k);if(f)files[k]=f}
+  if(S){jr=S.jr;bal=S.bal;nid=S.nid;panel()}
+  for(const [k,i] of L){const f=files[k];if(!f||i.files.length||FL[k])continue;FL[k]=f;
+   if(k==='m'&&S)onLoaded=()=>restore(S);i.onchange({target:{files:[f]}})}})()}
+function restore(S){if(S.sym!==SYM)setSym({s:S.sym,c:+S.con});fk=S.fk;$('con').value=S.con;$('lot').value=S.lot;
+ pos=S.pos;ord=S.ord;dr=S.dr;sel=null;resetHist();
+ rb=Math.min(base.length,Math.max(1,lb(S.t)+1));tfName=S.tfName;tfSec=S.tfSec;cur=resample(base.slice(0,rb),tfSec);n=S.n;end=cur.length;refTF();clamp();draw();panel();upRR();
+ $('info').textContent+=' · የተቀመጠው ሥራህ ተከፍቷል'}
+async function saveAll(b){if(!base.length||!FL.m||rb<1){$('info').textContent='⚠️ መጀመሪያ CSV ክፈት';return}
+ stamp();const S={files:{...FL},sym:SYM,fk,t:base[rb-1].t,tfName,tfSec,n,con:$('con').value,lot:$('lot').value,pos,ord,dr,jr,bal,nid};
+ const fail=()=>{b.textContent='⚠️ Not saved'};
+ try{const tx=(await idb()).transaction('f','readwrite');tx.objectStore('f').put({...JSON.parse(JSON.stringify({...S,files:0})),files:S.files},'snap');
+  tx.oncomplete=()=>{b.textContent='✔ Saved';setTimeout(()=>b.textContent='💾 Save',2000)};tx.onabort=fail}catch(e){fail()}}
+{const b=document.createElement('button');b.textContent='💾 Save';b.onclick=()=>saveAll(b);const l=$('file').parentElement;l.parentElement.insertBefore(b,l)}
 setTimeout(keepFiles,0);
 {const b=document.createElement('button');b.textContent='🔄 Refresh';b.onclick=()=>{saveS();location.reload()};const l=$('file').parentElement;l.parentElement.insertBefore(b,l)}
 {let d0=0,n0=0;const w=$('wrap'),dist=e=>Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
