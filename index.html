@@ -601,7 +601,7 @@ function minis(){SL.forEach((s,i)=>{s.G=null;const c=$('cv'+(i+1)),r=c.getBoundi
  const own=s.base.length>0,src=own?s.base:base,sym=own?s.sym:SYM,mTF=s.own&&s.own>=bStep?s.own:tfSec;s.mtf=mTF;$('nm'+i).textContent=own?s.sym:(base.length?SYM:'Chart '+(i+2));c.parentElement.querySelector('.mx').style.display=own?'':'none';
  if(!src.length||!cur.length||rb<1){x.fillStyle='#8a95a3';x.font='12px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText('📂 CSV ጫን',r.width/2,r.height/2);return}
  const e=ub(src,base[rb-1].t),key=mTF+'|'+SYM;if(s.tf!==key||s.src!==src||e<s.e)s.cur=resample(src.slice(0,e),mTF);else for(let j=s.e;j<e;j++)pb(s.cur,src[j],mTF);s.e=e;s.tf=key;s.src=src;
- const q=s.cur;if(!q.length)return;const tp=24,W=r.width-M.r,ph=r.height-M.b-tp,bw=W/n,ei=ub(q,cur[Math.max(0,Math.min(Math.round(end),cur.length)-1)].t),re=ei+Math.max(0,end-cur.length),lf=re-n,i0=Math.max(0,Math.floor(lf)),i1=Math.min(q.length-1,Math.ceil(re));
+ const q=s.cur;if(!q.length)return;const tp=24,W=r.width-M.r,SPH=CV.on?Math.round(Math.min((r.height-tp)*.4,Math.max(40,CV.h))):0,ph=r.height-M.b-tp-SPH,bw=W/n,ei=ub(q,cur[Math.max(0,Math.min(Math.round(end),cur.length)-1)].t),re=ei+Math.max(0,end-cur.length),lf=re-n,i0=Math.max(0,Math.floor(lf)),i1=Math.min(q.length-1,Math.ceil(re));
  let lo=1e18,hi=-1e18;for(let j=i0;j<=i1;j++){if(q[j].l<lo)lo=q[j].l;if(q[j].h>hi)hi=q[j].h}if(lo>hi)return;const HL=hcList(q,sym);HL.forEach(k=>{if(k.l<lo)lo=k.l;if(k.h>hi)hi=k.h});const pd=(hi-lo)*.08||1;lo-=pd;hi+=pd;
  s.g={bw,lf,q};s.G={pw:W,ph,barW:bw,left:lf,lo,hi};s.cv=c;s.ctx=x;s.tp=tp;const mainT=tfSec;tfSec=mTF;try{const X=j=>(j-lf+.5)*bw,Y=p=>tp+(hi-p)/(hi-lo)*ph,L=(a,b,c2,d2,col,dsh)=>{x.strokeStyle=col;x.setLineDash(dsh||[]);x.beginPath();x.moveTo(a,b);x.lineTo(c2,d2);x.stroke();x.setLineDash([])};
  const dc=hi-lo<5?4:2;x.font='11px ui-monospace,Consolas,monospace';x.lineWidth=1;
@@ -619,9 +619,9 @@ function minis(){SL.forEach((s,i)=>{s.G=null;const c=$('cv'+(i+1)),r=c.getBoundi
  const vis=j>=0&&j<q.length&&X(j)>=0&&X(j)<=W;if(vis){L(X(j),tp,X(j),tp+ph,'#5c6877',[3,3]);if(cy>=0)L(0,cy,W,cy,'#5c6877',[3,3])}x.restore();
  if(vis){const k=q[j],T=(t,xx,yy,c)=>{const w=x.measureText(t).width+8;x.fillStyle=c;x.fillRect(xx,yy-8,w,16);x.fillStyle='#fff';x.textAlign='left';x.textBaseline='middle';x.fillText(t,xx+4,yy)};
   T(fmt(k.t,1),Math.max(0,Math.min(W-165,X(j)-75)),tp+ph+11,'#444');if(cy>=0)T((hi-(cy-tp)/ph*(hi-lo)).toFixed(dc),W,cy,'#444')}
- const lk=q[q.length-1],yl=Y(lk.c);x.fillStyle=lk.c>=lk.o?UP:DN;x.fillRect(W,yl-8,M.r,16);x.fillStyle='#000';x.textAlign='left';x.textBaseline='middle';x.fillText(lk.c.toFixed(dc),W+6,yl)}finally{tfSec=mainT}})}
+ const lk=q[q.length-1],yl=Y(lk.c);x.fillStyle=lk.c>=lk.o?UP:DN;x.fillRect(W,yl-8,M.r,16);x.fillStyle='#000';x.textAlign='left';x.textBaseline='middle';x.fillText(lk.c.toFixed(dc),W+6,yl);if(CV.on)drawCV(i0,i1,W,tp+ph+M.b,r.height-3,{x,q,X,bw})}finally{tfSec=mainT}})}
 document.querySelectorAll('input[data-s]').forEach(inp=>inp.onchange=e=>{const f=e.target.files[0];if(!f)return;const i=+inp.dataset.s,s=SL[i],r=new FileReader();
- r.onload=()=>{try{s.base=parseCSV(r.result);s.cur=[];s.e=0;s.tf=0;const dt=detect(f.name,s.base);s.sym=dt.s;s.con=dt.c;s.ck=undefined;$('nm'+i).textContent=dt.s;if(TA===i+1)$('con').value=dt.c;upRR();draw()}catch(x){alert(x.message)}};r.readAsText(f)});
+ r.onload=()=>{try{s.base=parseCSV(r.result);s.cur=[];s.e=0;s.tf=0;const dt=detect(f.name,s.base);s.sym=dt.s;s.con=dt.c;s.ck=undefined;$('nm'+i).textContent=dt.s;if(TA===i+1)$('con').value=dt.c;upRR();draw()}catch(x){alert(x.message)}const h=s.done;s.done=null;if(h)h()};r.onerror=()=>{const h=s.done;s.done=null;if(h)h()};r.readAsText(f)});
 [['▢','1 chart'],['◫','Side by side'],['⬒','Stacked'],['◨','Main + 2 correlated'],['▥','3 columns'],['☰','3 rows'],['⊞','Main + 3 (2x2)']].forEach(([l,t],k)=>{const b=document.createElement('button');b.textContent=l;b.title=t;b.onclick=()=>{$('wrap').className='l'+(k+1);$('laybtn').textContent=l+' ▾';$('lays').classList.remove('open');[...$('lays').children].forEach(x=>x.classList.toggle('on',x===b));draw()};$('lays').appendChild(b)});
 $('lays').children[0].classList.add('on');
 $('laybtn').onclick=()=>{const m=$('lays'),r=$('laybtn').getBoundingClientRect();if(m.classList.toggle('open')){m.style.left=Math.max(4,Math.min(r.left,innerWidth-m.offsetWidth-4))+'px';m.style.top=r.bottom+4+'px'}};
@@ -636,18 +636,18 @@ const lightBG=()=>{const h=String(BG).replace('#','');if(h.length<6)return true;
 const fv=v=>v>=1e4?(v/1e3).toFixed(0)+'k':v>=1e3?(v/1e3).toFixed(1)+'k':(v%1?v.toFixed(v<10?1:0):String(v));
 // ---- Delta pane (estimated from OHLCV)
 const CV={on:false,h:90,y0:0,drag:null};
-function cDelta(i){const k=cur[i];if(rb<1)return 0;const lim=base[rb-1].t+bStep;if(k.t>=lim)return 0;const rg=k.h-k.l;return rg>0?(k.v||1)*((k.c-k.l)-(k.h-k.c))/rg:0}
-function drawCV(i0,i1,pw,y0,y1){const hh=y1-y0;CV.y0=y0;if(hh<24)return;const D=[];let mx=1e-9;
- for(let i=i0;i<=i1;i++){const d=cDelta(i);D.push(d);if(Math.abs(d)>mx)mx=Math.abs(d)}
- const yd0=y0+16,yd1=y1-2,ym=(yd0+yd1)/2,w=Math.max(1,G.barW*.7),light=lightBG();
- ctx.save();ctx.fillStyle=light?'rgba(120,130,145,.08)':'rgba(255,255,255,.04)';ctx.fillRect(0,y0,pw+M.r,hh);ctx.strokeStyle='#8a95a3';ctx.globalAlpha=.8;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,y0);ctx.lineTo(pw+M.r,y0);ctx.stroke();ctx.lineWidth=1;ctx.globalAlpha=1;
- ctx.fillStyle='#8a95a3';ctx.fillRect(pw/2-14,y0-1,28,3);
- ctx.beginPath();ctx.rect(0,y0,pw,hh);ctx.clip();
- ctx.strokeStyle='#8a95a3';ctx.globalAlpha=.4;ctx.beginPath();ctx.moveTo(0,ym);ctx.lineTo(pw,ym);ctx.stroke();ctx.globalAlpha=1;
- for(let j=0;j<D.length;j++){const x=gx(i0+j),h=Math.abs(D[j])/mx*(yd1-yd0)/2;ctx.fillStyle=D[j]>=0?UP:DN;ctx.fillRect(x-w/2,D[j]>=0?ym-h:ym,w,Math.max(1,h))}
- ctx.restore();
- ctx.save();ctx.font='11px ui-monospace,Consolas,monospace';ctx.textBaseline='top';ctx.textAlign='left';ctx.fillStyle='#8a95a3';ctx.fillText('Δ Delta (est.)',6,y0+4);
- const ld=D[D.length-1]||0;ctx.fillStyle=ld>=0?UP:DN;ctx.fillText(fv(Math.round(ld*100)/100),pw+6,y0+4);ctx.restore()}
+function cDelta(k){if(rb<1||!k)return 0;const lim=base[rb-1].t+bStep;if(k.t>=lim)return 0;const rg=k.h-k.l;return rg>0?(k.v||1)*((k.c-k.l)-(k.h-k.c))/rg:0}
+function drawCV(i0,i1,pw,y0,y1,m){const c=m?m.x:ctx,q=m?m.q:cur,X=m?m.X:gx,bwd=m?m.bw:G.barW,hh=y1-y0;if(!m)CV.y0=y0;if(hh<24)return;const D=[];let mx=1e-9;
+ for(let i=i0;i<=i1;i++){const d=cDelta(q[i]);D.push(d);if(Math.abs(d)>mx)mx=Math.abs(d)}
+ const yd0=y0+16,yd1=y1-2,ym=(yd0+yd1)/2,w=Math.max(1,bwd*.7),light=lightBG();
+ c.save();c.fillStyle=light?'rgba(120,130,145,.08)':'rgba(255,255,255,.04)';c.fillRect(0,y0,pw+M.r,hh);c.strokeStyle='#8a95a3';c.globalAlpha=.8;c.lineWidth=2;c.beginPath();c.moveTo(0,y0);c.lineTo(pw+M.r,y0);c.stroke();c.lineWidth=1;c.globalAlpha=1;
+ c.fillStyle='#8a95a3';c.fillRect(pw/2-14,y0-1,28,3);
+ c.beginPath();c.rect(0,y0,pw,hh);c.clip();
+ c.strokeStyle='#8a95a3';c.globalAlpha=.4;c.beginPath();c.moveTo(0,ym);c.lineTo(pw,ym);c.stroke();c.globalAlpha=1;
+ for(let j=0;j<D.length;j++){const x=X(i0+j),h=Math.abs(D[j])/mx*(yd1-yd0)/2;c.fillStyle=D[j]>=0?UP:DN;c.fillRect(x-w/2,D[j]>=0?ym-h:ym,w,Math.max(1,h))}
+ c.restore();
+ c.save();c.font='11px ui-monospace,Consolas,monospace';c.textBaseline='top';c.textAlign='left';c.fillStyle='#8a95a3';c.fillText('Δ Delta (est.)',6,y0+4);
+ const ld=D[D.length-1]||0;c.fillStyle=ld>=0?UP:DN;c.fillText(fv(Math.round(ld*100)/100),pw+6,y0+4);c.restore()}
 mainCv.addEventListener('pointerdown',e=>{if(!CV.on)return;const y=e.clientY-mainCv.getBoundingClientRect().top;if(Math.abs(y-CV.y0)<=7){CV.drag={y:e.clientY,h:CV.h};mainCv.setPointerCapture(e.pointerId);e.stopImmediatePropagation();e.preventDefault()}},true);
 mainCv.addEventListener('pointermove',e=>{if(CV.drag){CV.h=Math.max(40,CV.drag.h-(e.clientY-CV.drag.y));e.stopImmediatePropagation();draw();return}if(CV.on){const y=e.clientY-mainCv.getBoundingClientRect().top;mainCv.style.cursor=Math.abs(y-CV.y0)<=7?'ns-resize':''}},true);
 ['pointerup','pointercancel'].forEach(ev=>mainCv.addEventListener(ev,e=>{if(CV.drag){CV.drag=null;e.stopImmediatePropagation()}},true));
@@ -670,19 +670,41 @@ function keepFiles(){const L=[['m',$('file')],...[...document.querySelectorAll('
  document.querySelectorAll('.mx').forEach(b=>b.addEventListener('click',()=>delete FL[b.dataset.s]));
  (async()=>{const S=await getF('snap'),files={};
   for(const [k] of L){const f=S?S.files[k]:await getF(k);if(f)files[k]=f}
-  if(S){jr=S.jr;bal=S.bal;nid=S.nid;panel()}
-  for(const [k,i] of L){const f=files[k];if(!f||i.files.length||FL[k])continue;FL[k]=f;
-   if(k==='m'&&S)onLoaded=()=>restore(S);i.onchange({target:{files:[f]}})}})()}
-function restore(S){if(S.sym!==SYM)setSym({s:S.sym,c:+S.con});fk=S.fk;$('con').value=S.con;$('lot').value=S.lot;
+  if(S){jr=S.jr;bal=S.bal;nid=S.nid;curName=S.name||'';panel()}
+  listWS();
+  for(const [k,i] of [...L.slice(1),L[0]]){const f=files[k];if(!f||i.files.length||FL[k])continue;FL[k]=f;
+   if(k==='m'){if(S)onLoaded=()=>restore(S);i.onchange({target:{files:[f]}})}
+   else await new Promise(ok=>{SL[+k].done=ok;i.onchange({target:{files:[f]}})})}})()}
+function restore(S){if(S.lay){const k=+S.lay.slice(1)-1;if($('lays').children[k])$('lays').children[k].click()}
+ if(S.own)S.own.forEach((v,i)=>{SL[i].own=v;SL[i].tf=0;const e=document.querySelector('.mtf[data-s="'+i+'"]');if(e)e.value=v});
+const mc=S.mainCon||S.con;if(S.sym!==SYM)setSym({s:S.sym,c:+mc});fk=S.fk;$('con').value=mc;
+ SL.forEach((q,i)=>{q.ck=undefined;const c=S.cons&&S.cons[i];if(c&&q.base.length)q.con=c});$('lot').value=S.lot;
  pos=S.pos;ord=S.ord;dr=S.dr;sel=null;resetHist();
  rb=Math.min(base.length,Math.max(1,lb(S.t)+1));tfName=S.tfName;tfSec=S.tfSec;cur=resample(base.slice(0,rb),tfSec);n=S.n;end=cur.length;refTF();clamp();draw();panel();upRR();
+ if(S.ta&&SL[S.ta-1].base.length)setAct(S.ta);
  $('info').textContent+=' · የተቀመጠው ሥራህ ተከፍቷል'}
+let curName='';
+// in-page dialog: some phone browsers and app viewers silently block confirm() and prompt()
+function ask(text,withInput){return new Promise(done=>{const el=(t,css,txt)=>{const e=document.createElement(t);e.style.cssText=css||'';if(txt)e.textContent=txt;return e};
+ const bg=el('div','position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px'),box=el('div','background:#1b222c;color:#fff;border-radius:10px;padding:16px;width:100%;max-width:320px;font:15px system-ui');bg.id='askdlg';
+ const inp=el('input','width:100%;box-sizing:border-box;margin-top:10px;padding:10px;font-size:16px'),row=el('div','display:flex;gap:8px;justify-content:flex-end;margin-top:14px'),no=el('button','padding:10px 16px','ተው'),yes=el('button','padding:10px 16px','እሺ');
+ const end=v=>{bg.remove();done(v)};no.onclick=()=>end(null);yes.onclick=()=>end(withInput?inp.value.trim():true);inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')yes.onclick()};
+ box.append(el('div','',text));if(withInput)box.append(inp);row.append(no,yes);box.append(row);bg.append(box);(document.fullscreenElement||document.body).append(bg);if(withInput)inp.focus()})}
 async function saveAll(b){if(!base.length||!FL.m||rb<1){$('info').textContent='⚠️ መጀመሪያ CSV ክፈት';return}
- stamp();const S={files:{...FL},sym:SYM,fk,t:base[rb-1].t,tfName,tfSec,n,con:$('con').value,lot:$('lot').value,pos,ord,dr,jr,bal,nid};
+ const name=curName||await ask('የዚህ ስራ ስም? (ለምሳሌ XAU-XAG)',true);if(!name)return;
+ stamp();const S={files:{...FL},sym:SYM,fk,t:base[rb-1].t,tfName,tfSec,n,con:$('con').value,mainCon:TA?mainCon:$('con').value,cons:SL.map((q,i)=>TA===i+1?$('con').value:q.con),ta:TA,name,lot:$('lot').value,pos,ord,dr,jr,bal,nid,lay:$('wrap').className,own:SL.map(q=>q.own)};
  const fail=()=>{b.textContent='⚠️ Not saved'};
- try{const tx=(await idb()).transaction('f','readwrite');tx.objectStore('f').put({...JSON.parse(JSON.stringify({...S,files:0})),files:S.files},'snap');
-  tx.oncomplete=()=>{b.textContent='✔ Saved';setTimeout(()=>b.textContent='💾 Save',2000)};tx.onabort=fail}catch(e){fail()}}
+ try{const tx=(await idb()).transaction('f','readwrite');const rec={...JSON.parse(JSON.stringify({...S,files:0})),files:S.files};tx.objectStore('f').put(rec,'snap');tx.objectStore('f').put(rec,'ws:'+name);
+  tx.oncomplete=()=>{curName=name;listWS();b.textContent='✔ Saved';setTimeout(()=>b.textContent='💾 Save',2000)};tx.onabort=fail}catch(e){fail()}}
 {const b=document.createElement('button');b.textContent='💾 Save';b.onclick=()=>saveAll(b);const l=$('file').parentElement;l.parentElement.insertBefore(b,l)}
+const wsSel=document.createElement('select');wsSel.id='wsel';wsSel.title='Saved sessions';
+{const l=$('file').parentElement;l.parentElement.insertBefore(wsSel,l)}
+async function listWS(){try{const db=await idb();const r=db.transaction('f').objectStore('f').getAllKeys();r.onsuccess=()=>{wsSel.innerHTML='';
+ if(!curName)wsSel.add(new Option('📁 ስራዎች',''));r.result.map(String).filter(k=>k.startsWith('ws:')).forEach(k=>wsSel.add(new Option('📁 '+k.slice(3),k)));
+ wsSel.add(new Option('➕ አዲስ ስራ','+'));wsSel.value=curName?'ws:'+curName:''}}catch(e){warnF()}}
+wsSel.onchange=async()=>{const v=wsSel.value;if(!await ask('ያልተቀመጠ ለውጥ ይጠፋል። ልቀጥል?')){listWS();return}
+ const S=v==='+'?{files:{},jr:[],bal:10000,nid:1,name:''}:await getF(v);if(!S){listWS();return}
+ try{const tx=(await idb()).transaction('f','readwrite');tx.objectStore('f').put(S,'snap');tx.oncomplete=()=>location.reload();tx.onabort=warnF}catch(e){warnF()}};
 setTimeout(keepFiles,0);
 {const b=document.createElement('button');b.textContent='🔄 Refresh';b.onclick=()=>{saveS();location.reload()};const l=$('file').parentElement;l.parentElement.insertBefore(b,l)}
 {let d0=0,n0=0;const w=$('wrap'),dist=e=>Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
