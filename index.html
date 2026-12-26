@@ -747,4 +747,81 @@ function drawCV(i0,i1,pw,y0,y1,m){const c=m?m.x:ctx,q=m?m.q:cur,X=m?m.X:gx,bwd=m
  c.save();c.font='11px ui-monospace,Consolas,monospace';c.textBaseline='top';c.textAlign='left';c.fillStyle='#8a95a3';c.fillText('Δ Delta (est.)',6,y0+4);
  const ld=D[D.length-1]||0;c.fillStyle=ld>=0?UP:DN;c.fillText(fv(Math.round(ld*100)/100),pw+6,y0+4);c.restore()}
 mainCv.addEventListener('pointerdown',e=>{if(!CV.on)return;const y=e.clientY-mainCv.getBoundingClientRect().top;if(Math.abs(y-CV.y0)<=7){CV.drag={y:e.clientY,h:CV.h};mainCv.setPointerCapture(e.pointerId);e.stopImmediatePropagation();e.preventDefault()}},true);
-mainC
+mainCv.addEventListener('pointermove',e=>{if(CV.drag){CV.h=Math.max(40,CV.drag.h-(e.clientY-CV.drag.y));e.stopImmediatePropagation();draw();return}if(CV.on){const y=e.clientY-mainCv.getBoundingClientRect().top;mainCv.style.cursor=Math.abs(y-CV.y0)<=7?'ns-resize':''}},true);
+['pointerup','pointercancel'].forEach(ev=>mainCv.addEventListener(ev,e=>{if(CV.drag){CV.drag=null;e.stopImmediatePropagation()}},true));
+$('cvdb').onclick=()=>{CV.on=!CV.on;$('cvdb').classList.toggle('on',CV.on);draw()};
+{const b=$('tradeTog'),t=$('tradebar'),set=o=>{t.classList.toggle('open',o);b.classList.toggle('on',o)};let o=false;try{o=localStorage.getItem('fxtb')==='1'}catch(e){}set(o);
+ b.onclick=()=>{o=!t.classList.contains('open');set(o);try{localStorage.setItem('fxtb',o?'1':'0')}catch(e){}draw()}}
+$('rtog').onclick=()=>{const o=$('rbar').classList.toggle('open');$('rtog').classList.toggle('on',o);if(!o){stop();pick=false;tb()}draw()};
+$('all').addEventListener('click',()=>{$('rbar').classList.remove('open');$('rtog').classList.remove('on');pick=false;tb();draw()});
+$('jtog').onclick=()=>{const p=$('panel'),h=p.style.display==='none';p.style.display=h?'':'none';$('jtog').classList.toggle('on',h)};
+new ResizeObserver(()=>draw()).observe($('wrap'));
+refTF();panel();upRR();preset(1);
+// ---- keep CSV files, refresh button, pinch zoom
+const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('fxr-files',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const warnF=()=>{$('info').textContent='⚠️ CSV ማስቀመጥ አልተቻለም'};
+async function putF(k,f){try{const t=(await idb()).transaction('f','readwrite');t.onabort=warnF;t.objectStore('f').put(f,k)}catch(e){warnF()}}
+async function getF(k){try{const db=await idb();return await new Promise(ok=>{const r=db.transaction('f').objectStore('f').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)})}catch(e){return null}}
+const FL={};
+function keepFiles(){const L=[['m',$('file')],...[...document.querySelectorAll('input[data-s]')].map(i=>[i.dataset.s,i])];
+ L.forEach(([k,i])=>i.addEventListener('change',()=>{if(i.files[0])FL[k]=i.files[0]}));
+ document.querySelectorAll('.mx').forEach(b=>b.addEventListener('click',()=>delete FL[b.dataset.s]));
+ (async()=>{const S=await getF('snap'),files={};
+  for(const [k] of L){const f=S?S.files[k]:await getF(k);if(f)files[k]=f}
+  if(S){jr=S.jr;bal=S.bal;nid=S.nid;curName=S.name||'';panel()}
+  listWS();
+  for(const [k,i] of [...L.slice(1),L[0]]){const f=files[k];if(!f||i.files.length||FL[k])continue;FL[k]=f;
+   if(k==='m'){if(S)onLoaded=()=>restore(S);i.onchange({target:{files:[f]}})}
+   else await new Promise(ok=>{SL[+k].done=ok;i.onchange({target:{files:[f]}})})}})()}
+function restore(S){if(S.lay){const k=+S.lay.slice(1)-1;if($('lays').children[k])$('lays').children[k].click()}
+ if(S.own)S.own.forEach((v,i)=>{SL[i].own=v;SL[i].tf=0;const e=document.querySelector('.mtf[data-s="'+i+'"]');if(e)e.value=v});
+const mc=S.mainCon||S.con;if(S.sym!==SYM)setSym({s:S.sym,c:+mc});fk=S.fk;$('con').value=mc;
+ SL.forEach((q,i)=>{q.ck=undefined;const c=S.cons&&S.cons[i];if(c&&q.base.length)q.con=c});$('lot').value=S.lot;
+ pos=S.pos;ord=S.ord;dr=S.dr;sel=null;resetHist();
+ rb=Math.min(base.length,Math.max(1,lb(S.t)+1));tfName=S.tfName;tfSec=S.tfSec;cur=resample(base.slice(0,rb),tfSec);n=S.n;end=cur.length;refTF();clamp();draw();panel();upRR();
+ if(S.ta&&SL[S.ta-1].base.length)setAct(S.ta);
+ $('info').textContent+=' · የተቀመጠው ሥራህ ተከፍቷል'}
+let curName='';
+// in-page dialog: some phone browsers and app viewers silently block confirm() and prompt()
+function ask(text,withInput){return new Promise(done=>{const el=(t,css,txt)=>{const e=document.createElement(t);e.style.cssText=css||'';if(txt)e.textContent=txt;return e};
+ const bg=el('div','position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px'),box=el('div','background:#1b222c;color:#fff;border-radius:10px;padding:16px;width:100%;max-width:320px;font:15px system-ui');bg.id='askdlg';
+ const inp=el('input','width:100%;box-sizing:border-box;margin-top:10px;padding:10px;font-size:16px'),row=el('div','display:flex;gap:8px;justify-content:flex-end;margin-top:14px'),no=el('button','padding:10px 16px','ተው'),yes=el('button','padding:10px 16px','እሺ');
+ const end=v=>{bg.remove();done(v)};no.onclick=()=>end(null);yes.onclick=()=>end(withInput?inp.value.trim():true);inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')yes.onclick()};
+ box.append(el('div','',text));if(withInput)box.append(inp);row.append(no,yes);box.append(row);bg.append(box);(document.fullscreenElement||document.body).append(bg);if(withInput)inp.focus()})}
+async function saveAll(b){if(!base.length||!FL.m||rb<1){$('info').textContent='⚠️ መጀመሪያ CSV ክፈት';return}
+ const name=curName||await ask('የዚህ ስራ ስም? (ለምሳሌ XAU-XAG)',true);if(!name)return;
+ stamp();const S={files:{...FL},sym:SYM,fk,t:base[rb-1].t,tfName,tfSec,n,con:$('con').value,mainCon:TA?mainCon:$('con').value,cons:SL.map((q,i)=>TA===i+1?$('con').value:q.con),ta:TA,name,lot:$('lot').value,pos,ord,dr,jr,bal,nid,lay:$('wrap').className,own:SL.map(q=>q.own)};
+ const fail=()=>{b.textContent='⚠️ Not saved'};
+ try{const tx=(await idb()).transaction('f','readwrite');const rec={...JSON.parse(JSON.stringify({...S,files:0})),files:S.files};tx.objectStore('f').put(rec,'snap');tx.objectStore('f').put(rec,'ws:'+name);
+  tx.oncomplete=()=>{curName=name;listWS();b.textContent='✔ Saved';setTimeout(()=>b.textContent='💾 Save',2000)};tx.onabort=fail}catch(e){fail()}}
+{const b=document.createElement('button');b.textContent='💾 Save';b.onclick=()=>saveAll(b);const l=$('file').parentElement;l.parentElement.insertBefore(b,l)}
+const wsSel=document.createElement('select');wsSel.id='wsel';wsSel.title='Saved sessions';
+{const l=$('file').parentElement;l.parentElement.insertBefore(wsSel,l)}
+async function listWS(){try{const db=await idb();const r=db.transaction('f').objectStore('f').getAllKeys();r.onsuccess=()=>{wsSel.innerHTML='';
+ if(!curName)wsSel.add(new Option('📁 ስራዎች',''));r.result.map(String).filter(k=>k.startsWith('ws:')).forEach(k=>wsSel.add(new Option('📁 '+k.slice(3),k)));
+ wsSel.add(new Option('➕ አዲስ ስራ','+'));wsSel.value=curName?'ws:'+curName:''}}catch(e){warnF()}}
+wsSel.onchange=async()=>{const v=wsSel.value;if(!await ask('ያልተቀመጠ ለውጥ ይጠፋል። ልቀጥል?')){listWS();return}
+ const S=v==='+'?{files:{},jr:[],bal:10000,nid:1,name:''}:await getF(v);if(!S){listWS();return}
+ try{const tx=(await idb()).transaction('f','readwrite');tx.objectStore('f').put(S,'snap');tx.oncomplete=()=>location.reload();tx.onabort=warnF}catch(e){warnF()}};
+setTimeout(keepFiles,0);
+{const b=document.createElement('button');b.textContent='🔄 Refresh';b.onclick=()=>{saveS();location.reload()};const l=$('file').parentElement;l.parentElement.insertBefore(b,l)}
+{let d0=0,n0=0;const w=$('wrap'),dist=e=>Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+ w.addEventListener('touchstart',e=>{if(e.touches.length===2){d0=dist(e);n0=n;drag=null}},{passive:true,capture:true});
+ w.addEventListener('touchmove',e=>{if(e.touches.length!==2||!d0)return;e.preventDefault();drag=null;const mid=end-n/2;n=Math.round(n0*d0/Math.max(20,dist(e)));clamp();end=mid+n/2;clamp();draw()},{passive:false,capture:true});
+ w.addEventListener('touchend',e=>{if(e.touches.length<2)d0=0},{capture:true})}
+// ---- drag SL / TP of open trades and pending orders
+{let dg=null;const w=$('wrap');
+ const info=e=>{const id=e.target.id,ch=id==='cv1'?1:id==='cv2'?2:id==='cv3'?3:e.target===mainCv?0:-1;if(ch<0)return null;const g=ch?SL[ch-1].G:GM;if(!g)return null;return{ch,tc:ch&&SL[ch-1].base.length?ch:0,g,top:ch?24:M.t,cv:e.target}};
+ const yOf=(c,v)=>c.top+(c.g.hi-v)/(c.g.hi-c.g.lo)*c.g.ph;
+ w.addEventListener('pointerdown',e=>{if(tool!=='cur'||pick)return;const c=info(e);if(!c)return;const y=e.clientY-c.cv.getBoundingClientRect().top;let best=null,bd=e.pointerType==='touch'?18:8;
+  for(const x of [...pos,...ord]){if((x.ch||0)!==c.tc)continue;for(const k of ['sl','tp','e']){if(!x[k]||(k==='e'&&x.sl&&x.tp))continue;const d=Math.abs(yOf(c,x[k])-y);if(d<bd){bd=d;best={x,k}}}}
+  if(!best)return;e.stopPropagation();e.preventDefault();drag=null;dg={...best,c,pid:e.pointerId}},true);
+ addEventListener('pointermove',e=>{if(!dg||e.pointerId!==dg.pid)return;e.stopPropagation();e.preventDefault();const {x,c}=dg,y=e.clientY-c.cv.getBoundingClientRect().top;
+  const v=+(c.g.hi-(y-c.top)/c.g.ph*(c.g.hi-c.g.lo)).toFixed(c.g.hi<20?5:2),open=pos.includes(x),ref=open?curPx(c.tc):x.e;if(!ref)return;
+  let k=dg.k;if(k==='e'){if(v===ref)return;k=(v-x.e)*x.d>0?'tp':'sl';if(x[k])return}
+  if((v-ref)*x.d*(k==='tp'?1:-1)<=0)return;if(k==='sl'&&open&&x.sl0===undefined)x.sl0=x.sl||v;x[k]=v;if(dg.k==='e')dg.k=k;draw()},true);
+ const end_=e=>{if(!dg||e.pointerId!==dg.pid)return;e.stopPropagation();dg=null;panel();draw();saveS()};
+ addEventListener('pointerup',end_,true);addEventListener('pointercancel',end_,true)}
+})();
+</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body></html>
